@@ -48,7 +48,7 @@ function slugify(value: string): string {
 export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
   const [data, setData] = useState<RepDashboardData>(initialData);
   const [selectedFeeId, setSelectedFeeId] = useState<string>(
-    initialData.fees[0]?.id ?? ""
+    initialData.fees[0]?.id ?? "",
   );
   const [filter, setFilter] = useState<RosterFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -104,7 +104,7 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
 
   const paidCount = useMemo(
     () => rosterRows.filter((r) => r.paid).length,
-    [rosterRows]
+    [rosterRows],
   );
   const unpaidCount = rosterRows.length - paidCount;
   const clearancePct =
@@ -149,10 +149,9 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
   }
 
   function handleCopyWhatsAppInvite() {
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "";
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
     const inviteUrl = `${origin}/signup/student?code=${encodeURIComponent(
-      data.classInfo.classCode
+      data.classInfo.classCode,
     )}`;
     const message = `Join ${data.classInfo.department} (${data.classInfo.level}) on CampusFees!\n\nClass Code: ${data.classInfo.classCode}\nSign up here: ${inviteUrl}`;
     navigator.clipboard?.writeText(message).catch(() => {});
@@ -211,91 +210,100 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
     const csv = buildClearanceCsv(csvRows);
     const filterSuffix = filter === "all" ? "" : `-${filter}`;
     const filename = `${data.classInfo.classCode}-${slugify(
-      selectedFee.title
+      selectedFee.title,
     )}${filterSuffix}-clearance.csv`;
     downloadCsvFile(filename, csv);
   }
 
   return (
     <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-8 sm:px-8">
-      {/* Top Dark Navy Class Code Banner */}
-      <section className="rounded-lg bg-brand-navy p-6 text-white sm:p-8">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+      {/* Crisp Two-Zone Class Header */}
+      <section className="overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-[0_2px_12px_-4px_rgba(52,64,85,0.06)]">
+        {/* Upper Identity & Primary CTA Row */}
+        <div className="flex flex-col justify-between gap-5 px-6 py-6 sm:flex-row sm:items-center sm:px-7">
           <div>
-            <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand-orchid">
-              {data.classInfo.school}
-            </p>
-            <h1 className="mt-1.5 text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-3xl">
-              {data.classInfo.department} &middot; {data.classInfo.level}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-md bg-brand-orchid/40 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-brand-navy">
+                {data.classInfo.school}
+              </span>
+              <span className="text-xs font-medium text-brand-muted">
+                Class Rep:{" "}
+                <span className="font-semibold text-brand-navy">
+                  {data.rep.fullName}
+                </span>
+              </span>
+            </div>
+            <h1 className="mt-2 text-2xl font-extrabold capitalize tracking-[-0.03em] text-brand-navy sm:text-3xl">
+              {data.classInfo.department}{" "}
+              <span className="font-semibold text-brand-muted">&middot;</span>{" "}
+              <span className="uppercase">{data.classInfo.level}</span>
             </h1>
-            <p className="mt-1 text-sm text-white/65">
-              Class Rep: {data.rep.fullName}
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* Class Code Pill */}
-            <div className="flex items-center gap-3 rounded-md border border-white/15 bg-white/8 px-4 py-2.5">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-widest text-brand-lilac">
-                  Class Code
-                </p>
-                <p className="font-mono text-lg font-bold tracking-widest text-white">
-                  {data.classInfo.classCode}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="inline-flex items-center gap-1.5 rounded bg-white/12 px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-white/20 cursor-pointer"
-              >
-                {copiedCode ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-brand-orchid" />
-                    Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5 text-brand-lilac" />
-                    Copy
-                  </>
-                )}
-              </button>
-            </div>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-primary px-5 text-sm font-semibold text-white shadow-xs transition-all hover:-translate-y-0.5 hover:bg-brand-primary-hover active:translate-y-0 cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            Post New Fee
+          </button>
+        </div>
 
+        {/* Lower Class Code & Invite Utility Strip */}
+        <div className="flex flex-col justify-between gap-3 border-t border-border-subtle bg-background/70 px-6 py-3.5 sm:flex-row sm:items-center sm:px-7">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-brand-muted">
+              Class Code
+            </span>
+            <span className="inline-flex items-center rounded-md border border-brand-primary/25 bg-brand-primary/[0.06] px-3 py-1 font-mono text-sm font-bold tracking-[0.14em] text-brand-primary">
+              {data.classInfo.classCode}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={handleCopyWhatsAppInvite}
-              className="inline-flex items-center gap-2 rounded-md border border-white/20 bg-transparent px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-white/10 cursor-pointer"
+              onClick={handleCopyCode}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-3.5 text-xs font-semibold text-brand-navy transition-colors hover:border-brand-navy/30 hover:bg-background cursor-pointer"
             >
-              {copiedInvite ? (
+              {copiedCode ? (
                 <>
-                  <Check className="h-4 w-4 text-brand-orchid" />
-                  WhatsApp Invite Copied
+                  <Check className="h-3.5 w-3.5 text-status-paid" />
+                  Code Copied
                 </>
               ) : (
                 <>
-                  <MessageSquare className="h-4 w-4 text-brand-lilac" />
-                  Copy WhatsApp Invite
+                  <Copy className="h-3.5 w-3.5 text-brand-muted" />
+                  Copy Code
                 </>
               )}
             </button>
 
             <button
               type="button"
-              onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-2 rounded-md bg-brand-primary px-5 py-3 text-xs font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-primary-hover active:translate-y-0 cursor-pointer"
+              onClick={handleCopyWhatsAppInvite}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border-subtle bg-surface px-3.5 text-xs font-semibold text-brand-navy transition-colors hover:border-brand-primary/40 hover:text-brand-primary cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
-              Post New Fee
+              {copiedInvite ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-status-paid" />
+                  Invite Copied
+                </>
+              ) : (
+                <>
+                  <MessageSquare className="h-3.5 w-3.5 text-brand-primary" />
+                  Copy WhatsApp Invite
+                </>
+              )}
             </button>
           </div>
         </div>
       </section>
 
       {/* Architectural 4-Column Metrics Strip */}
-      <section className="mt-6 grid grid-cols-2 divide-y divide-border-subtle overflow-hidden rounded-lg border border-border-subtle bg-surface sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="p-5">
+      <section className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border-subtle bg-border-subtle lg:grid-cols-4">
+        <div className="bg-surface p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             Total Collected
           </p>
@@ -305,7 +313,7 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
           <p className="mt-1 text-xs text-brand-muted">Across all class fees</p>
         </div>
 
-        <div className="p-5">
+        <div className="bg-surface p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             Students Joined
           </p>
@@ -317,7 +325,7 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
           </p>
         </div>
 
-        <div className="p-5">
+        <div className="bg-surface p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             Published Fees
           </p>
@@ -329,9 +337,9 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
           </p>
         </div>
 
-        <div className="p-5">
+        <div className="bg-surface p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-            Selected Fee Clearance
+            Fee Clearance
           </p>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <p className="font-mono text-2xl font-bold tracking-tight text-status-paid">
@@ -672,7 +680,10 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
                   htmlFor="feeDescription"
                   className="mb-1.5 block text-xs font-semibold text-brand-navy"
                 >
-                  Short Note <span className="font-normal text-brand-muted">(optional)</span>
+                  Short Note{" "}
+                  <span className="font-normal text-brand-muted">
+                    (optional)
+                  </span>
                 </label>
                 <textarea
                   id="feeDescription"
