@@ -1,6 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, QrCode } from "lucide-react";
+import { getSessionUser } from "@/lib/auth";
 import { Navbar, BrandWordmark } from "@/components/Navbar";
+import { SignOutButton } from "@/components/SignOutButton";
 import { InteractiveHeroStage } from "@/components/landing/InteractiveHeroStage";
 import { ScrollStatement } from "@/components/landing/ScrollStatement";
 
@@ -25,25 +28,61 @@ const LEDGER_STEPS = [
   },
 ];
 
+async function HomeNavActions() {
+  const session = await getSessionUser();
+
+  if (session) {
+    const dashboardHref = session.role === "rep" ? "/rep" : "/student";
+    return (
+      <>
+        <span className="hidden items-center gap-2 text-xs font-medium text-brand-muted md:inline-flex">
+          <span className="font-semibold text-brand-navy">{session.fullName}</span>
+          <span className="rounded bg-brand-orchid/40 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-brand-navy">
+            {session.role === "rep" ? "Class Rep" : "Student"}
+          </span>
+        </span>
+        <Link
+          href={dashboardHref}
+          className="inline-flex items-center gap-1.5 rounded-md bg-brand-primary px-4 py-2 text-xs font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-primary-hover active:translate-y-0 sm:text-sm"
+        >
+          Dashboard
+          <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+        <SignOutButton />
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Link
+        href="/login"
+        className="rounded-md px-3.5 py-2 text-sm font-semibold text-brand-navy transition-colors hover:bg-brand-navy/5"
+      >
+        Sign In
+      </Link>
+      <Link
+        href="/signup/rep"
+        className="inline-flex items-center gap-1.5 rounded-md bg-brand-primary px-4 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-primary-hover active:translate-y-0"
+      >
+        Create a Class
+      </Link>
+    </>
+  );
+}
+
 export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-brand-navy">
       <Navbar
         rightSlot={
-          <>
-            <Link
-              href="/login"
-              className="rounded-md px-3.5 py-2 text-sm font-semibold text-brand-navy transition-colors hover:bg-brand-navy/5"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/signup/rep"
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand-primary px-4 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 hover:bg-brand-primary-hover active:translate-y-0"
-            >
-              Create a Class
-            </Link>
-          </>
+          <Suspense
+            fallback={
+              <div className="h-9 w-32 animate-pulse rounded-md bg-background" />
+            }
+          >
+            <HomeNavActions />
+          </Suspense>
         }
       />
 
