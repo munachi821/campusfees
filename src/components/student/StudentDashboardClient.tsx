@@ -186,38 +186,53 @@ export function StudentDashboardClient({ data }: StudentDashboardClientProps) {
       />
 
       <div className="mx-auto w-full max-w-[1280px] flex-1 px-5 py-8 sm:px-8">
-        {/* Class header */}
-        <section className="rounded-lg bg-brand-navy p-6 text-white sm:p-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+        {/* Crisp Two-Zone Class Header */}
+        <section className="overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-[0_2px_12px_-4px_rgba(52,64,85,0.06)]">
+          <div className="h-1 w-full bg-gradient-to-r from-brand-primary via-brand-lilac to-brand-orchid" />
+
+          <div className="flex flex-col justify-between gap-4 px-6 py-6 sm:flex-row sm:items-center sm:px-7">
             <div>
-              <p className="font-mono text-xs font-semibold uppercase tracking-[0.16em] text-brand-orchid">
-                {data.classInfo.school}
-              </p>
-              <h1 className="mt-1.5 text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-3xl">
-                {data.classInfo.department} &middot; {data.classInfo.level}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center rounded-md bg-brand-orchid/40 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-brand-navy">
+                  {data.classInfo.school}
+                </span>
+                <span className="text-xs font-medium text-brand-muted">
+                  Class Rep:{" "}
+                  <span className="font-semibold text-brand-navy">
+                    {data.classInfo.repName}
+                  </span>
+                </span>
+              </div>
+              <h1 className="mt-2 text-2xl font-extrabold capitalize tracking-[-0.03em] text-brand-navy sm:text-3xl">
+                {data.classInfo.department}{" "}
+                <span className="font-semibold text-brand-muted">&middot;</span>{" "}
+                <span className="uppercase">{data.classInfo.level}</span>
               </h1>
-              <p className="mt-1 text-sm text-white/65">
-                Class Rep: {data.classInfo.repName}
-              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-md border border-white/15 bg-white/8 px-4 py-2.5">
-                <p className="font-mono text-[10px] uppercase tracking-widest text-brand-lilac">
-                  Reg Number
-                </p>
-                <p className="font-mono text-base font-bold tracking-wider text-white">
-                  {data.student.regNumber}
-                </p>
-              </div>
-              <div className="rounded-md border border-white/15 bg-white/8 px-4 py-2.5">
-                <p className="font-mono text-[10px] uppercase tracking-widest text-brand-lilac">
-                  Class Code
-                </p>
-                <p className="font-mono text-base font-bold tracking-widest text-white">
-                  {data.classInfo.classCode}
-                </p>
-              </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-md border border-brand-primary/25 bg-brand-primary/[0.06] px-3 py-1.5 font-mono text-xs font-bold tracking-[0.14em] text-brand-primary">
+                {data.classInfo.classCode}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle bg-background/70 px-6 py-3 sm:px-7">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-brand-muted">
+                Student
+              </span>
+              <span className="font-semibold text-brand-navy">
+                {data.student.fullName}
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-brand-muted">
+                Reg No.
+              </span>
+              <span className="rounded bg-surface px-2.5 py-1 font-mono text-xs font-bold tracking-wider text-brand-navy border border-border-subtle">
+                {data.student.regNumber}
+              </span>
             </div>
           </div>
         </section>
