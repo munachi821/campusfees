@@ -236,8 +236,8 @@ export default function HomePage() {
                   <p className="mt-3 text-sm leading-relaxed text-brand-muted">
                     Join once with your Reg Number and Class Code. Every fee
                     your rep posts appears immediately with clear Paid and
-                    Unpaid badges, Tranzakt checkout, and a downloadable PNG
-                    receipt.
+                    Unpaid badges, instant Paystack checkout, and a downloadable
+                    PNG receipt.
                   </p>
 
                   {/* Crisp Mini Receipt Artifact */}
