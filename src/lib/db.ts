@@ -116,6 +116,15 @@ function initSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_payments_class_id ON payments(class_id);
     CREATE INDEX IF NOT EXISTS idx_payments_fee_id ON payments(fee_id);
     CREATE INDEX IF NOT EXISTS idx_payments_student_id ON payments(student_id);
+
+    -- Stands in for Tranzakt's own invoice records when no API keys are set.
+    CREATE TABLE IF NOT EXISTS sim_invoices (
+      id TEXT PRIMARY KEY,
+      status TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid', 'paid', 'cancelled')),
+      payment_method TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
 }
 
