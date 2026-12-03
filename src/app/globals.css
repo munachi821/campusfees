@@ -3,22 +3,23 @@
 :root {
   /* Coolors Brand Palette */
   --brand-primary: #266DD3;
-  --brand-primary-hover: #1E5BB5;
+  --brand-primary-hover: #1D58B0;
   --brand-navy: #344055;
+  --brand-navy-deep: #252E3E;
   --brand-muted: #888098;
   --brand-lilac: #CFB3CD;
   --brand-orchid: #DFC2F2;
 
   /* Surfaces & Neutrals */
-  --background: #F8F9FC;
+  --background: #F9FAFC;
   --surface: #FFFFFF;
   --foreground: #344055;
-  --border-subtle: #E5E7F0;
+  --border-subtle: #E4E7F0;
 
   /* Semantic Payment States */
-  --status-paid: #10B981;
+  --status-paid: #059669;
   --status-paid-bg: #ECFDF5;
-  --status-unpaid: #F59E0B;
+  --status-unpaid: #D97706;
   --status-unpaid-bg: #FFFBEB;
 }
 
@@ -29,6 +30,7 @@
   --color-brand-primary: var(--brand-primary);
   --color-brand-primary-hover: var(--brand-primary-hover);
   --color-brand-navy: var(--brand-navy);
+  --color-brand-navy-deep: var(--brand-navy-deep);
   --color-brand-muted: var(--brand-muted);
   --color-brand-lilac: var(--brand-lilac);
   --color-brand-orchid: var(--brand-orchid);
@@ -37,12 +39,62 @@
   --color-status-paid-bg: var(--status-paid-bg);
   --color-status-unpaid: var(--status-unpaid);
   --color-status-unpaid-bg: var(--status-unpaid-bg);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-jakarta);
+  --font-mono: var(--font-jetbrains);
+}
+
+html {
+  scroll-behavior: auto;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+/* Architectural hairline grid for hero surface */
+.bg-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(52, 64, 85, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(52, 64, 85, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Quiet hero entrance animation (runs once on load) */
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: riseIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-rise-delay-1 {
+  animation: riseIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.09s both;
+}
+
+.animate-rise-delay-2 {
+  animation: riseIn 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+}
+
+.animate-rise-delay-3 {
+  animation: riseIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-rise-delay-1,
+  .animate-rise-delay-2,
+  .animate-rise-delay-3 {
+    animation: none;
+  }
 }

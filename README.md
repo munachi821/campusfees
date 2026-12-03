@@ -1,36 +1,53 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CampusFees
 
-## Getting Started
+**Class-level payment tracking and verification for university non-tuition collections.**
 
-First, run the development server:
+CampusFees eliminates manual reconciliation, WhatsApp payment screenshot chaos, lost receipts, and forged payment proofs for departmental dues, handouts, lab manuals, and project levies.
+
+---
+
+## Core Architecture ("Google Classroom for Payments")
+
+- **One Class Code per Semester**: A Class Rep registers their School, Department, and Level and receives a unique short code (e.g., `CSC300-4K9`) to share once in the class WhatsApp group.
+- **Instant Student Onboarding**: Students join with Full Name, Reg/Matric Number, Email, Password, and the Class Code — no email confirmation friction.
+- **Real Checkout + Server-Side Verification**: Integrated with **Paystack Test Mode** (official in-page inline checkout modal + server-side `/transaction/verify/:reference` verification and HMAC-SHA512 webhook support).
+- **Automatic Reconciliation & CSV Clearance**: Every joined student automatically starts as **Unpaid** for each posted fee and flips to **Paid** once server verification clears. Reps filter by Paid/Unpaid per fee, search by Reg Number, and export a clean CSV clearance sheet.
+- **Permanent Digital QR Receipts**: Paid fees unlock an official digital receipt modal with a scannable QR code and one-click PNG download.
+
+---
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router, TypeScript, Tailwind CSS 4)
+- **Database**: Local SQLite via Node 24's built-in `node:sqlite` (`data/campusfees.db`) — zero external DB setup
+- **Auth**: Custom `bcryptjs` password hashing + `jose` signed HTTP-only JWT session cookies + Next.js 16 `src/proxy.ts` route protection
+- **Payments**: Paystack InlineJS v2 + Paystack REST API (with built-in sandbox simulator fallback when keys are absent)
+- **Receipts**: `qrcode` + HTML5 Canvas PNG renderer
+
+---
+
+## Quick Start
 
 ```bash
+# 1. Install dependencies
+npm install
+
+# 2. Configure environment variables
+cp .env.local.example .env.local
+# Add your Paystack Test Keys (PAYSTACK_SECRET_KEY & NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY)
+
+# 3. Start the dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). The SQLite database (`data/campusfees.db`) is created automatically on first request.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Hackathon Demo Flow
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Class Rep** signs up at `/signup/rep` (e.g., *Computer Science – 300L*) → receives Class Code `CSC300-XXX` → copies WhatsApp invite → clicks **Post New Fee** (e.g., *Departmental Dues — ₦3,500*).
+2. **Student** opens `/signup/student` in a second tab/incognito window → joins using the Class Code & Reg Number → sees the fee card as **Unpaid**.
+3. **Student** clicks **Pay ₦3,500** → completes Paystack's Test Mode popup modal → server verifies with Paystack → card flips to **Paid**.
+4. **Student** clicks **View Receipt** → inspects the QR receipt → clicks **Download Receipt (PNG)**.
+5. **Class Rep** clicks **Refresh Live Data** → sees **Total Collected** update and student flip to **Paid** → filters **Paid / Unpaid**, searches by Reg Number, and clicks **Export CSV**.
