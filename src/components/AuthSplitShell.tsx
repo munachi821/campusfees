@@ -58,17 +58,17 @@ export function AuthSplitShell({
 
       {/* Right Crisp Form Surface */}
       <div className="flex flex-col bg-surface lg:col-span-7">
-        <header className="flex h-16 items-center justify-between border-b border-border-subtle px-5 sm:px-10">
-          <div className="lg:hidden">
+        <header className="flex h-16 items-center justify-between gap-4 border-b border-border-subtle px-4 sm:px-10">
+          <div className="shrink-0 lg:hidden">
             <BrandWordmark />
           </div>
           <div className="hidden lg:block" />
           <Link
             href={topRightHref}
-            className="text-sm text-brand-muted transition-colors hover:text-brand-navy"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-brand-muted transition-colors hover:text-brand-navy sm:text-sm"
           >
-            {topRightText}{" "}
-            <span className="font-semibold text-brand-primary">
+            <span className="hidden sm:inline">{topRightText}</span>
+            <span className="rounded-md border border-brand-primary/25 bg-brand-primary/5 px-3 py-1.5 font-semibold text-brand-primary sm:border-0 sm:bg-transparent sm:p-0">
               {topRightAction}
             </span>
           </Link>
