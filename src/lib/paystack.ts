@@ -118,10 +118,15 @@ export async function verifyPaystackTransaction(
   if (rawStatus === "success") {
     return { status: "paid", amountNgn, channel };
   }
-  if (rawStatus === "failed" || rawStatus === "abandoned" || rawStatus === "reversed") {
+  if (rawStatus === "failed" || rawStatus === "reversed") {
     return { status: "failed", amountNgn, channel };
   }
-  if (rawStatus === "ongoing" || rawStatus === "pending" || rawStatus === "queued") {
+  if (
+    rawStatus === "abandoned" ||
+    rawStatus === "ongoing" ||
+    rawStatus === "pending" ||
+    rawStatus === "queued"
+  ) {
     return { status: "unpaid", amountNgn, channel };
   }
 
