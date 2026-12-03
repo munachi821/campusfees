@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { loadStudentDashboardData } from "@/lib/student-data";
 import { Navbar } from "@/components/Navbar";
-import { SignOutButton } from "@/components/SignOutButton";
+import { UserMenu } from "@/components/UserMenu";
 import { StudentDashboardClient } from "@/components/student/StudentDashboardClient";
 
 async function StudentDashboardContent() {
@@ -21,12 +21,12 @@ async function StudentDashboardContent() {
     <div className="flex min-h-screen flex-col bg-background">
       <Navbar
         rightSlot={
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm font-medium text-brand-muted sm:inline">
-              {data.student.fullName}
-            </span>
-            <SignOutButton />
-          </div>
+          <UserMenu
+            fullName={data.student.fullName}
+            email={data.student.email}
+            role="student"
+            subtitle={data.student.regNumber}
+          />
         }
       />
       <StudentDashboardClient data={data} />

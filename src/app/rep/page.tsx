@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { loadRepDashboardData } from "@/lib/rep-data";
 import { Navbar } from "@/components/Navbar";
-import { SignOutButton } from "@/components/SignOutButton";
+import { UserMenu } from "@/components/UserMenu";
 import { RepDashboardClient } from "@/components/rep/RepDashboardClient";
 
 async function RepDashboardContent() {
@@ -21,12 +21,12 @@ async function RepDashboardContent() {
     <div className="flex min-h-screen flex-col bg-background">
       <Navbar
         rightSlot={
-          <div className="flex items-center gap-3">
-            <span className="hidden font-mono text-xs font-semibold text-brand-muted sm:inline">
-              {initialData.classInfo.classCode}
-            </span>
-            <SignOutButton />
-          </div>
+          <UserMenu
+            fullName={initialData.rep.fullName}
+            email={initialData.rep.email}
+            role="rep"
+            subtitle={initialData.classInfo.classCode}
+          />
         }
       />
       <RepDashboardClient initialData={initialData} />
