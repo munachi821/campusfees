@@ -3,8 +3,10 @@
 import { useState } from "react";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, RefreshCw } from "lucide-react";
+import { Loader2, QrCode, RefreshCw } from "lucide-react";
 import type { StudentDashboardData, StudentFeeItem } from "@/lib/student-data";
+import { ReceiptModal } from "@/components/receipt/ReceiptModal";
+import type { ReceiptDetails } from "@/lib/receipt-png";
 
 interface PaystackPopupInstance {
   resumeTransaction: (
@@ -54,6 +56,7 @@ export function StudentDashboardClient({ data }: StudentDashboardClientProps) {
   const router = useRouter();
   const [busyFeeId, setBusyFeeId] = useState<string | null>(null);
   const [checkingFeeId, setCheckingFeeId] = useState<string | null>(null);
+  const [activeReceipt, setActiveReceipt] = useState<ReceiptDetails | null>(null);
   const [message, setMessage] = useState<{
     tone: "error" | "info" | "success";
     text: string;
@@ -381,15 +384,34 @@ export function StudentDashboardClient({ data }: StudentDashboardClientProps) {
                     </div>
 
                     <div className="border-t border-border-subtle bg-background/60 px-5 py-3.5">
-                      {paid ? (
+                      {paid && fee.payment ? (
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-status-paid">
-                            <CheckCircle2 className="h-4 w-4" />
-                            Receipt saved
+                          <span className="font-mono text-xs font-semibold text-brand-muted">
+                            {fee.payment.receiptCode}
                           </span>
-                          <span className="font-mono text-xs font-semibold text-brand-navy">
-                            {fee.payment?.receiptCode}
-                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveReceipt({
+                                receiptCode: fee.payment!.receiptCode,
+                                feeTitle: fee.title,
+                                amount: fee.amount,
+                                studentName: data.student.fullName,
+                                regNumber: data.student.regNumber,
+                                school: data.classInfo.school,
+                                department: data.classInfo.department,
+                                level: data.classInfo.level,
+                                classCode: data.classInfo.classCode,
+                                paidAt: formatDate(fee.payment!.paidAt),
+                                paymentMethod:
+                                  fee.payment!.paymentMethod || "Paystack",
+                              })
+                            }
+                            className="inline-flex items-center gap-1.5 rounded-md border border-brand-navy/20 bg-surface px-3.5 py-2 text-xs font-semibold text-brand-navy transition-colors hover:border-brand-primary hover:bg-brand-primary hover:text-white cursor-pointer"
+                          >
+                            <QrCode className="h-3.5 w-3.5" />
+                            View Receipt
+                          </button>
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
@@ -433,6 +455,13 @@ export function StudentDashboardClient({ data }: StudentDashboardClientProps) {
           )}
         </section>
       </div>
+
+      {activeReceipt && (
+        <ReceiptModal
+          receipt={activeReceipt}
+          onClose={() => setActiveReceipt(null)}
+        />
+      )}
     </>
   );
 }
