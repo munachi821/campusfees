@@ -7,6 +7,7 @@ import { Loader2, QrCode, RefreshCw } from "lucide-react";
 import type { StudentDashboardData, StudentFeeItem } from "@/lib/student-data";
 import { ReceiptModal } from "@/components/receipt/ReceiptModal";
 import type { ReceiptDetails } from "@/lib/receipt-png";
+import { NairaAmount } from "@/components/NairaAmount";
 
 interface PaystackPopupInstance {
   resumeTransaction: (
@@ -244,7 +245,7 @@ export function StudentDashboardClient({ data }: StudentDashboardClientProps) {
               Total Paid
             </p>
             <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-status-paid">
-              {formatNaira(data.metrics.totalPaid)}
+              <NairaAmount amount={data.metrics.totalPaid} />
             </p>
           </div>
           <div className="p-5">
@@ -252,7 +253,7 @@ export function StudentDashboardClient({ data }: StudentDashboardClientProps) {
               Outstanding
             </p>
             <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-status-unpaid">
-              {formatNaira(data.metrics.outstanding)}
+              <NairaAmount amount={data.metrics.outstanding} />
             </p>
           </div>
           <div className="p-5">
@@ -377,7 +378,7 @@ export function StudentDashboardClient({ data }: StudentDashboardClientProps) {
                             Amount
                           </p>
                           <p className="mt-1 font-mono text-lg font-bold tracking-tight text-brand-navy">
-                            {formatNaira(fee.amount)}
+                            <NairaAmount amount={fee.amount} />
                           </p>
                         </div>
                         <div>

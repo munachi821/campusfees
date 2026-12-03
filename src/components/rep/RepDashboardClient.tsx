@@ -14,15 +14,12 @@ import {
 } from "lucide-react";
 import type { RepDashboardData } from "@/lib/rep-data";
 import { buildClearanceCsv, downloadCsvFile } from "@/lib/csv";
+import { NairaAmount } from "@/components/NairaAmount";
 
 type RosterFilter = "all" | "paid" | "unpaid";
 
 interface RepDashboardClientProps {
   initialData: RepDashboardData;
-}
-
-function formatNaira(amount: number): string {
-  return `₦${amount.toLocaleString("en-NG")}`;
 }
 
 function formatShortDate(dateStr: string | null): string {
@@ -302,18 +299,18 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
       </section>
 
       {/* Architectural 4-Column Metrics Strip */}
-      <section className="mt-6 grid grid-cols-2 divide-y divide-border-subtle overflow-hidden rounded-lg border border-border-subtle bg-surface sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-        <div className="p-5">
+      <section className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border-subtle bg-border-subtle lg:grid-cols-4">
+        <div className="bg-surface p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             Total Collected
           </p>
           <p className="mt-2 font-mono text-2xl font-bold tracking-tight text-brand-navy">
-            {formatNaira(data.metrics.totalCollected)}
+            <NairaAmount amount={data.metrics.totalCollected} />
           </p>
           <p className="mt-1 text-xs text-brand-muted">Across all class fees</p>
         </div>
 
-        <div className="p-5">
+        <div className="bg-surface p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             Students Joined
           </p>
@@ -325,7 +322,7 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
           </p>
         </div>
 
-        <div className="p-5">
+        <div className="bg-surface p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             Published Fees
           </p>
@@ -337,9 +334,9 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
           </p>
         </div>
 
-        <div className="p-5">
+        <div className="bg-surface p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-            Selected Fee Clearance
+            Fee Clearance
           </p>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <p className="font-mono text-2xl font-bold tracking-tight text-status-paid">
@@ -435,7 +432,7 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
                           active ? "text-white/80" : "text-brand-muted"
                         }`}
                       >
-                        {formatNaira(fee.amount)} &middot; Due{" "}
+                        <NairaAmount amount={fee.amount} /> &middot; Due{" "}
                         {formatShortDate(fee.deadline)}
                       </p>
                     </div>

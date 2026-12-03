@@ -7,6 +7,8 @@ import {
   generateReceiptQrDataUrl,
   type ReceiptDetails,
 } from "@/lib/receipt-png";
+import { NairaAmount } from "@/components/NairaAmount";
+import { BrandLogoMark } from "@/components/Navbar";
 
 interface ReceiptModalProps {
   receipt: ReceiptDetails;
@@ -62,9 +64,7 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
         {/* Top Navy Header */}
         <div className="flex items-start justify-between gap-4 bg-brand-navy px-6 py-5 text-white">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-brand-primary font-mono text-xs font-bold text-white">
-              CF
-            </span>
+            <BrandLogoMark dark className="h-9 w-9 shrink-0" />
             <div>
               <p className="text-base font-extrabold tracking-tight text-white">
                 Campus<span className="text-brand-orchid">Fees</span>
@@ -98,7 +98,7 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
           </div>
 
           <p className="mt-1.5 font-mono text-3xl font-extrabold tracking-tight text-brand-navy">
-            ₦{receipt.amount.toLocaleString("en-NG")}
+            <NairaAmount amount={receipt.amount} />
           </p>
           <p className="mt-1 text-sm font-bold text-brand-primary">
             {receipt.feeTitle}
