@@ -302,8 +302,8 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
       </section>
 
       {/* Architectural 4-Column Metrics Strip */}
-      <section className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border-subtle bg-border-subtle lg:grid-cols-4">
-        <div className="bg-surface p-5">
+      <section className="mt-6 grid grid-cols-2 divide-y divide-border-subtle overflow-hidden rounded-lg border border-border-subtle bg-surface sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        <div className="p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             Total Collected
           </p>
@@ -313,7 +313,7 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
           <p className="mt-1 text-xs text-brand-muted">Across all class fees</p>
         </div>
 
-        <div className="bg-surface p-5">
+        <div className="p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             Students Joined
           </p>
@@ -325,7 +325,7 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
           </p>
         </div>
 
-        <div className="bg-surface p-5">
+        <div className="p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
             Published Fees
           </p>
@@ -337,9 +337,9 @@ export function RepDashboardClient({ initialData }: RepDashboardClientProps) {
           </p>
         </div>
 
-        <div className="bg-surface p-5">
+        <div className="p-5">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-brand-muted">
-            Fee Clearance
+            Selected Fee Clearance
           </p>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <p className="font-mono text-2xl font-bold tracking-tight text-status-paid">
