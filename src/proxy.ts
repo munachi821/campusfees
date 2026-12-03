@@ -17,7 +17,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/student", request.url));
   }
 
-  if (pathname.startsWith("/student") && session.role !== "student") {
+  const studentOnly =
+    pathname.startsWith("/student") ||
+    pathname.startsWith("/checkout") ||
+    pathname.startsWith("/payment");
+
+  if (studentOnly && session.role !== "student") {
     return NextResponse.redirect(new URL("/rep", request.url));
   }
 
@@ -25,5 +30,10 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/rep/:path*", "/student/:path*"],
+  matcher: [
+    "/rep/:path*",
+    "/student/:path*",
+    "/checkout/:path*",
+    "/payment/:path*",
+  ],
 };
