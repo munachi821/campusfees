@@ -107,13 +107,18 @@ export async function downloadReceiptPng(
   ctx.fillStyle = "#344055";
   ctx.fillRect(cardX, cardY, cardW, headerH);
 
-  // Brand CF badge
-  drawRoundedRect(ctx, cardX + 44, cardY + 42, 52, 52, 10);
-  ctx.fillStyle = "#266DD3";
-  ctx.fill();
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = "700 22px monospace";
-  ctx.fillText("CF", cardX + 56, cardY + 76);
+  // Brand wallet + coin logo mark
+  try {
+    const logoImg = await loadImage("/logo.svg");
+    ctx.drawImage(logoImg, cardX + 44, cardY + 42, 54, 54);
+  } catch {
+    drawRoundedRect(ctx, cardX + 44, cardY + 42, 52, 52, 10);
+    ctx.fillStyle = "#266DD3";
+    ctx.fill();
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "700 22px monospace";
+    ctx.fillText("CF", cardX + 56, cardY + 76);
+  }
 
   // CampusFees wordmark
   ctx.fillStyle = "#FFFFFF";
