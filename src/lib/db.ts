@@ -1,6 +1,4 @@
-import fs from "node:fs";
-import path from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
 export type UserRole = "rep" | "student";
 export type PaymentStatus = "pending" | "paid" | "failed";
@@ -52,96 +50,138 @@ export interface PaymentRow {
 }
 
 const globalForDb = globalThis as unknown as {
-  campusFeesDb?: DatabaseSync;
+  campusFeesSql?: NeonQueryFunction<false, false>;
+  campusFeesSchemaReady?: Promise<void>;
 };
 
-function initSchema(db: DatabaseSync) {
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
+export function getSql(): NeonQueryFunction<false, false> {
+  if (globalForDb.campusFeesSql) {
+    return globalForDb.campusFeesSql;
+  }
 
-    CREATE TABLE IF NOT EXISTS users (
+  const connectionString =
+    process.env.DATABASE_URL || process.env.POSTGRES_URL;
+
+  if (!connectionString) {
+    throw new Error(
+      "DATABASE_URL is not configured. Connect Neon Postgres in Vercel Storage or add DATABASE_URL to .env.local."
+    );
+  }
+
+  const sql = neon(connectionString);
+  globalForDb.campusFeesSql = sql;
+  return sql;
+}
+
+async function runSchemaInit(): Promise<void> {
+  const sql = getSql();
+
+  const statements = [
+    `CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
       role TEXT NOT NULL CHECK (role IN ('rep', 'student')),
       full_name TEXT NOT NULL,
-      email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      email TEXT NOT NULL,
       password_hash TEXT NOT NULL,
       reg_number TEXT,
       class_id TEXT,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email))`,
+    `CREATE INDEX IF NOT EXISTS idx_users_class_id ON users (class_id)`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_class_reg_unique
+      ON users (class_id, LOWER(reg_number))
+      WHERE reg_number IS NOT NULL AND class_id IS NOT NULL`,
 
-    CREATE TABLE IF NOT EXISTS classes (
+    `CREATE TABLE IF NOT EXISTS classes (
       id TEXT PRIMARY KEY,
       rep_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       school TEXT NOT NULL,
       department TEXT NOT NULL,
       level TEXT NOT NULL,
-      class_code TEXT NOT NULL UNIQUE COLLATE NOCASE,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
+      class_code TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_classes_code_lower ON classes (LOWER(class_code))`,
+    `CREATE INDEX IF NOT EXISTS idx_classes_rep_id ON classes (rep_id)`,
 
-    CREATE TABLE IF NOT EXISTS fees (
+    `CREATE TABLE IF NOT EXISTS fees (
       id TEXT PRIMARY KEY,
       class_id TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
       title TEXT NOT NULL,
       description TEXT,
-      amount REAL NOT NULL CHECK (amount > 0),
+      amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
       deadline TEXT NOT NULL,
-      created_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_fees_class_id ON fees (class_id)`,
 
-    CREATE TABLE IF NOT EXISTS payments (
+    `CREATE TABLE IF NOT EXISTS payments (
       id TEXT PRIMARY KEY,
       fee_id TEXT NOT NULL REFERENCES fees(id) ON DELETE CASCADE,
       student_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       class_id TEXT NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
-      amount REAL NOT NULL CHECK (amount > 0),
+      amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
       status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid', 'failed')),
       tranzakt_invoice_id TEXT UNIQUE,
       tranzakt_payment_url TEXT,
       payment_method TEXT,
       receipt_code TEXT NOT NULL UNIQUE,
-      paid_at TEXT,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      paid_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (fee_id, student_id)
-    );
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_payments_class_id ON payments (class_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_payments_fee_id ON payments (fee_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_payments_student_id ON payments (student_id)`,
 
-    CREATE INDEX IF NOT EXISTS idx_users_class_id ON users(class_id);
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_class_reg_unique
-      ON users(class_id, reg_number COLLATE NOCASE)
-      WHERE reg_number IS NOT NULL AND class_id IS NOT NULL;
-    CREATE INDEX IF NOT EXISTS idx_classes_rep_id ON classes(rep_id);
-    CREATE INDEX IF NOT EXISTS idx_fees_class_id ON fees(class_id);
-    CREATE INDEX IF NOT EXISTS idx_payments_class_id ON payments(class_id);
-    CREATE INDEX IF NOT EXISTS idx_payments_fee_id ON payments(fee_id);
-    CREATE INDEX IF NOT EXISTS idx_payments_student_id ON payments(student_id);
-
-    -- Stands in for Tranzakt's own invoice records when no API keys are set.
-    CREATE TABLE IF NOT EXISTS sim_invoices (
+    `CREATE TABLE IF NOT EXISTS sim_invoices (
       id TEXT PRIMARY KEY,
       status TEXT NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid', 'paid', 'cancelled')),
       payment_method TEXT,
-      created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-    );
-  `);
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+  ];
+
+  for (const stmt of statements) {
+    await sql.query(stmt);
+  }
 }
 
-export function getDb(): DatabaseSync {
-  if (globalForDb.campusFeesDb) {
-    return globalForDb.campusFeesDb;
+export async function ensureSchema(): Promise<void> {
+  if (!globalForDb.campusFeesSchemaReady) {
+    globalForDb.campusFeesSchemaReady = runSchemaInit().catch((err) => {
+      globalForDb.campusFeesSchemaReady = undefined;
+      throw err;
+    });
   }
+  await globalForDb.campusFeesSchemaReady;
+}
 
-  const dataDir = path.join(process.cwd(), "data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
-  }
+export async function queryRows<T>(
+  text: string,
+  params: unknown[] = []
+): Promise<T[]> {
+  await ensureSchema();
+  const sql = getSql();
+  const rows = await sql.query(text, params);
+  return rows as unknown as T[];
+}
 
-  const dbPath = path.join(dataDir, "campusfees.db");
-  const db = new DatabaseSync(dbPath);
-  initSchema(db);
+export async function queryOne<T>(
+  text: string,
+  params: unknown[] = []
+): Promise<T | undefined> {
+  const rows = await queryRows<T>(text, params);
+  return rows[0];
+}
 
-  globalForDb.campusFeesDb = db;
-  return db;
+export async function execute(
+  text: string,
+  params: unknown[] = []
+): Promise<void> {
+  await ensureSchema();
+  const sql = getSql();
+  await sql.query(text, params);
 }

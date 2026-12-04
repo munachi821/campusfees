@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { DatabaseSync } from "node:sqlite";
+import { queryOne } from "@/lib/db";
 
 // Exclude visually ambiguous characters (0, O, 1, I, L)
 const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -13,13 +13,6 @@ function randomChars(length: number): string {
   return out;
 }
 
-/**
- * Builds a clean 3-letter prefix from a department name.
- * Examples:
- *  "Computer Science" -> "CSC"
- *  "Mechanical Engineering" -> "MEE"
- *  "Economics" -> "ECO"
- */
 function abbreviateDepartment(department: string): string {
   const words = department
     .trim()
@@ -35,7 +28,6 @@ function abbreviateDepartment(department: string): string {
   if (words.length === 2) {
     const first = words[0];
     const second = words[1];
-    // Common academic pattern like "Computer Science" -> "CSC"
     if (first.startsWith("COMP") && second.startsWith("SCI")) return "CSC";
     return (first.slice(0, 2) + second[0]).slice(0, 3);
   }
@@ -49,11 +41,13 @@ function normalizeLevel(level: string): string {
   const digits = level.replace(/[^0-9]/g, "");
   if (digits.length >= 3) return digits.slice(0, 3);
   if (digits.length > 0) return digits;
-  return level
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "")
-    .slice(0, 3) || "100";
+  return (
+    level
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 3) || "100"
+  );
 }
 
 export function generateClassCode(department: string, level: string): string {
@@ -63,18 +57,16 @@ export function generateClassCode(department: string, level: string): string {
   return `${deptPrefix}${lvlPart}-${suffix}`;
 }
 
-export function generateUniqueClassCode(
-  db: DatabaseSync,
+export async function generateUniqueClassCode(
   department: string,
   level: string
-): string {
-  const checkStmt = db.prepare(
-    "SELECT 1 FROM classes WHERE class_code = ? LIMIT 1"
-  );
-
+): Promise<string> {
   for (let attempt = 0; attempt < 15; attempt++) {
     const candidate = generateClassCode(department, level);
-    const existing = checkStmt.get(candidate);
+    const existing = await queryOne<{ exists: number }>(
+      "SELECT 1 AS exists FROM classes WHERE LOWER(class_code) = LOWER($1) LIMIT 1",
+      [candidate]
+    );
     if (!existing) {
       return candidate;
     }
