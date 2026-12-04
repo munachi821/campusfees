@@ -55,11 +55,10 @@ export default function RepSignupPage() {
 
   return (
     <AuthSplitShell
-      eyebrow="Class Rep Onboarding"
-      asideHeading="One class code for every levy this semester."
-      asideBody="Register your department and level once. Your class code is generated immediately so you can drop it in your WhatsApp group and start publishing fees."
-      asideBadgeLabel="Example Generated Class Code"
-      asideBadgeValue="CSC300-4K9"
+      asideHeading="Create your class in seconds."
+      asideBody="Get a short class code to drop in your WhatsApp group and track who has paid."
+      asideBadgeLabel="Example Class Code"
+      asideBadgeValue="CSC400-T5H"
       topRightHref="/login"
       topRightText="Already have a class?"
       topRightAction="Sign In"

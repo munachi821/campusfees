@@ -42,11 +42,8 @@ export default function LoginPage() {
 
   return (
     <AuthSplitShell
-      eyebrow="CampusFees Ledger"
-      asideHeading="Back to your class payments and clearance sheet."
-      asideBody="Sign in with your email and password. Class Reps land on their live roster and CSV export tools; students land on their fee feed and receipts."
-      asideBadgeLabel="Role Routing"
-      asideBadgeValue="REP / STUDENT"
+      asideHeading="Welcome back to CampusFees."
+      asideBody="Manage your class fees, pay online, and keep your receipts in one place."
       topRightHref="/signup/rep"
       topRightText="New Class Rep?"
       topRightAction="Create a Class"
