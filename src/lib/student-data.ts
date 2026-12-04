@@ -1,5 +1,6 @@
 import {
-  getDb,
+  queryOne,
+  queryRows,
   type ClassRow,
   type FeeRow,
   type PaymentRow,
@@ -46,36 +47,37 @@ export interface StudentDashboardData {
   fees: StudentFeeItem[];
 }
 
-export function loadStudentDashboardData(
+export async function loadStudentDashboardData(
   studentId: string
-): StudentDashboardData | null {
-  const db = getDb();
-
-  const student = db
-    .prepare(
-      "SELECT * FROM users WHERE id = ? AND role = 'student' LIMIT 1"
-    )
-    .get(studentId) as unknown as UserRow | undefined;
+): Promise<StudentDashboardData | null> {
+  const student = await queryOne<UserRow>(
+    "SELECT * FROM users WHERE id = $1 AND role = 'student' LIMIT 1",
+    [studentId]
+  );
 
   if (!student || !student.class_id) return null;
 
-  const classRow = db
-    .prepare("SELECT * FROM classes WHERE id = ? LIMIT 1")
-    .get(student.class_id) as unknown as ClassRow | undefined;
+  const classRow = await queryOne<ClassRow>(
+    "SELECT * FROM classes WHERE id = $1 LIMIT 1",
+    [student.class_id]
+  );
 
   if (!classRow) return null;
 
-  const rep = db
-    .prepare("SELECT full_name FROM users WHERE id = ? LIMIT 1")
-    .get(classRow.rep_id) as unknown as { full_name: string } | undefined;
-
-  const feeRows = db
-    .prepare("SELECT * FROM fees WHERE class_id = ? ORDER BY deadline ASC")
-    .all(classRow.id) as unknown as FeeRow[];
-
-  const paymentRows = db
-    .prepare("SELECT * FROM payments WHERE student_id = ?")
-    .all(student.id) as unknown as PaymentRow[];
+  const [rep, feeRows, paymentRows] = await Promise.all([
+    queryOne<{ full_name: string }>(
+      "SELECT full_name FROM users WHERE id = $1 LIMIT 1",
+      [classRow.rep_id]
+    ),
+    queryRows<FeeRow>(
+      "SELECT * FROM fees WHERE class_id = $1 ORDER BY deadline ASC",
+      [classRow.id]
+    ),
+    queryRows<PaymentRow>(
+      "SELECT * FROM payments WHERE student_id = $1",
+      [student.id]
+    ),
+  ]);
 
   const paymentByFee = new Map(paymentRows.map((p) => [p.fee_id, p]));
 
@@ -87,13 +89,13 @@ export function loadStudentDashboardData(
       description: fee.description,
       amount: Number(fee.amount),
       deadline: fee.deadline,
-      createdAt: fee.created_at,
+      createdAt: String(fee.created_at),
       payment: payment
         ? {
             id: payment.id,
             status: payment.status,
             receiptCode: payment.receipt_code,
-            paidAt: payment.paid_at,
+            paidAt: payment.paid_at ? String(payment.paid_at) : null,
             paymentMethod: payment.payment_method,
           }
         : null,

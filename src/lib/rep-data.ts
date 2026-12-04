@@ -1,5 +1,6 @@
 import {
-  getDb,
+  queryOne,
+  queryRows,
   type ClassRow,
   type FeeRow,
   type PaymentRow,
@@ -49,44 +50,42 @@ export interface RepDashboardData {
   }[];
 }
 
-export function loadRepDashboardData(repId: string): RepDashboardData | null {
-  const db = getDb();
-
-  const repRow = db
-    .prepare(
-      "SELECT id, full_name, email FROM users WHERE id = ? AND role = 'rep' LIMIT 1"
-    )
-    .get(repId) as unknown as Pick<UserRow, "id" | "full_name" | "email"> | undefined;
+export async function loadRepDashboardData(
+  repId: string
+): Promise<RepDashboardData | null> {
+  const repRow = await queryOne<Pick<UserRow, "id" | "full_name" | "email">>(
+    "SELECT id, full_name, email FROM users WHERE id = $1 AND role = 'rep' LIMIT 1",
+    [repId]
+  );
 
   if (!repRow) return null;
 
-  const classRow = db
-    .prepare("SELECT * FROM classes WHERE rep_id = ? LIMIT 1")
-    .get(repId) as unknown as ClassRow | undefined;
+  const classRow = await queryOne<ClassRow>(
+    "SELECT * FROM classes WHERE rep_id = $1 LIMIT 1",
+    [repId]
+  );
 
   if (!classRow) return null;
 
-  const feeRows = db
-    .prepare("SELECT * FROM fees WHERE class_id = ? ORDER BY created_at DESC")
-    .all(classRow.id) as unknown as FeeRow[];
-
-  const studentRows = db
-    .prepare(
-      "SELECT id, full_name, reg_number, email, created_at FROM users WHERE class_id = ? AND role = 'student' ORDER BY full_name ASC"
-    )
-    .all(classRow.id) as unknown as Pick<
-    UserRow,
-    "id" | "full_name" | "reg_number" | "email" | "created_at"
-  >[];
-
-  const paidRows = db
-    .prepare(
-      "SELECT fee_id, student_id, amount, receipt_code, payment_method, paid_at FROM payments WHERE class_id = ? AND status = 'paid'"
-    )
-    .all(classRow.id) as unknown as Pick<
-    PaymentRow,
-    "fee_id" | "student_id" | "amount" | "receipt_code" | "payment_method" | "paid_at"
-  >[];
+  const [feeRows, studentRows, paidRows] = await Promise.all([
+    queryRows<FeeRow>(
+      "SELECT * FROM fees WHERE class_id = $1 ORDER BY created_at DESC",
+      [classRow.id]
+    ),
+    queryRows<Pick<UserRow, "id" | "full_name" | "reg_number" | "email" | "created_at">>(
+      "SELECT id, full_name, reg_number, email, created_at FROM users WHERE class_id = $1 AND role = 'student' ORDER BY full_name ASC",
+      [classRow.id]
+    ),
+    queryRows<
+      Pick<
+        PaymentRow,
+        "fee_id" | "student_id" | "amount" | "receipt_code" | "payment_method" | "paid_at"
+      >
+    >(
+      "SELECT fee_id, student_id, amount, receipt_code, payment_method, paid_at FROM payments WHERE class_id = $1 AND status = 'paid'",
+      [classRow.id]
+    ),
+  ]);
 
   const totalCollected = paidRows.reduce((sum, p) => sum + Number(p.amount), 0);
 
@@ -114,14 +113,14 @@ export function loadRepDashboardData(repId: string): RepDashboardData | null {
       description: f.description,
       amount: Number(f.amount),
       deadline: f.deadline,
-      createdAt: f.created_at,
+      createdAt: String(f.created_at),
     })),
     students: studentRows.map((s) => ({
       id: s.id,
       fullName: s.full_name,
       regNumber: s.reg_number || "—",
       email: s.email,
-      joinedAt: s.created_at,
+      joinedAt: String(s.created_at),
     })),
     paidPayments: paidRows.map((p) => ({
       feeId: p.fee_id,
@@ -129,7 +128,7 @@ export function loadRepDashboardData(repId: string): RepDashboardData | null {
       amount: Number(p.amount),
       receiptCode: p.receipt_code,
       paymentMethod: p.payment_method,
-      paidAt: p.paid_at,
+      paidAt: p.paid_at ? String(p.paid_at) : null,
     })),
   };
 }

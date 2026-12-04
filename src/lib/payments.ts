@@ -1,35 +1,37 @@
-import { getDb, type PaymentRow } from "@/lib/db";
+import { execute, queryOne, type PaymentRow } from "@/lib/db";
 import { verifyPaystackTransaction } from "@/lib/paystack";
 import { verifyInvoice } from "@/lib/tranzakt";
 
 export type SettleResult = "paid" | "pending" | "failed" | "not_found";
 
-export function getPaymentById(paymentId: string): PaymentRow | undefined {
-  return getDb()
-    .prepare("SELECT * FROM payments WHERE id = ? LIMIT 1")
-    .get(paymentId) as unknown as PaymentRow | undefined;
+export async function getPaymentById(
+  paymentId: string
+): Promise<PaymentRow | undefined> {
+  return queryOne<PaymentRow>("SELECT * FROM payments WHERE id = $1 LIMIT 1", [
+    paymentId,
+  ]);
 }
 
-export function getPaymentByInvoiceId(
+export async function getPaymentByInvoiceId(
   invoiceId: string
-): PaymentRow | undefined {
-  return getDb()
-    .prepare("SELECT * FROM payments WHERE tranzakt_invoice_id = ? LIMIT 1")
-    .get(invoiceId) as unknown as PaymentRow | undefined;
+): Promise<PaymentRow | undefined> {
+  return queryOne<PaymentRow>(
+    "SELECT * FROM payments WHERE tranzakt_invoice_id = $1 LIMIT 1",
+    [invoiceId]
+  );
 }
 
 /**
  * Verifies the real status with the payment gateway (Paystack, Tranzakt, or
- * sandbox simulator) and updates SQLite. The browser's word is never trusted.
+ * sandbox simulator) and updates Postgres. The browser's word is never trusted.
  */
 export async function settlePayment(paymentId: string): Promise<SettleResult> {
-  const payment = getPaymentById(paymentId);
+  const payment = await getPaymentById(paymentId);
   if (!payment) return "not_found";
   if (payment.status === "paid") return "paid";
   if (!payment.tranzakt_invoice_id) return "pending";
 
   const ref = payment.tranzakt_invoice_id;
-  const db = getDb();
 
   if (ref.startsWith("CFPAY-")) {
     const verified = await verifyPaystackTransaction(ref);
@@ -39,44 +41,47 @@ export async function settlePayment(paymentId: string): Promise<SettleResult> {
       verified.amountNgn !== null &&
       verified.amountNgn + 0.01 >= Number(payment.amount)
     ) {
-      db.prepare(
+      await execute(
         `UPDATE payments
          SET status = 'paid',
-             paid_at = COALESCE(paid_at, datetime('now')),
-             payment_method = ?
-         WHERE id = ? AND status != 'paid'`
-      ).run(verified.channel ?? "Paystack", payment.id);
+             paid_at = COALESCE(paid_at, NOW()),
+             payment_method = $1
+         WHERE id = $2 AND status != 'paid'`,
+        [verified.channel ?? "Paystack", payment.id]
+      );
       return "paid";
     }
 
     if (verified.status === "failed") {
-      db.prepare(
-        "UPDATE payments SET status = 'failed' WHERE id = ? AND status != 'paid'"
-      ).run(payment.id);
+      await execute(
+        "UPDATE payments SET status = 'failed' WHERE id = $1 AND status != 'paid'",
+        [payment.id]
+      );
       return "failed";
     }
 
     return "pending";
   }
 
-  // Fallback for Tranzakt or local simulator invoices
   const verified = await verifyInvoice(ref);
 
   if (verified.status === "paid") {
-    db.prepare(
+    await execute(
       `UPDATE payments
        SET status = 'paid',
-           paid_at = COALESCE(paid_at, datetime('now')),
-           payment_method = ?
-       WHERE id = ? AND status != 'paid'`
-    ).run(verified.paymentMethod, payment.id);
+           paid_at = COALESCE(paid_at, NOW()),
+           payment_method = $1
+       WHERE id = $2 AND status != 'paid'`,
+      [verified.paymentMethod, payment.id]
+    );
     return "paid";
   }
 
   if (verified.status === "cancelled") {
-    db.prepare(
-      "UPDATE payments SET status = 'failed' WHERE id = ? AND status != 'paid'"
-    ).run(payment.id);
+    await execute(
+      "UPDATE payments SET status = 'failed' WHERE id = $1 AND status != 'paid'",
+      [payment.id]
+    );
     return "failed";
   }
 
