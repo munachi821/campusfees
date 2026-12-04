@@ -9,6 +9,10 @@ import {
   type PaymentRow,
   type UserRow,
 } from "@/lib/db";
+import {
+  createBachsCheckoutSession,
+  isBachsConfigured,
+} from "@/lib/bachs";
 import { settlePayment } from "@/lib/payments";
 import {
   initializePaystackTransaction,
@@ -100,7 +104,41 @@ export async function POST(request: Request) {
       );
     }
 
-    const callBackUrl = `${getAppOrigin(request)}/payment/callback?ref=${payment.id}`;
+    const origin = getAppOrigin(request);
+    const callBackUrl = `${origin}/payment/callback?ref=${payment.id}`;
+
+    // Primary gateway: Bachs Checkout (when BACHS_API_KEY is configured)
+    if (isBachsConfigured()) {
+      const session = await createBachsCheckoutSession({
+        amountNgn: Number(fee.amount),
+        title: fee.title,
+        email: student.email,
+        name: student.full_name,
+        successUrl: callBackUrl,
+        cancelUrl: `${origin}/student`,
+        metadata: {
+          paymentId: payment.id,
+          feeId: fee.id,
+          feeTitle: fee.title,
+          studentId: student.id,
+          regNumber: student.reg_number ?? "",
+        },
+      });
+
+      await execute(
+        `UPDATE payments
+         SET tranzakt_invoice_id = $1, tranzakt_payment_url = $2, status = 'pending', amount = $3
+         WHERE id = $4`,
+        [`BACHS:${session.sessionId}`, session.checkoutUrl, fee.amount, payment.id]
+      );
+
+      return NextResponse.json({
+        mode: "bachs",
+        paymentId: payment.id,
+        sessionId: session.sessionId,
+        paymentUrl: session.checkoutUrl,
+      });
+    }
 
     if (isPaystackConfigured()) {
       const reference = `CFPAY-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;

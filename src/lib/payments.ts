@@ -1,3 +1,4 @@
+import { verifyBachsCheckoutSession } from "@/lib/bachs";
 import { execute, queryOne, type PaymentRow } from "@/lib/db";
 import { verifyPaystackTransaction } from "@/lib/paystack";
 import { verifyInvoice } from "@/lib/tranzakt";
@@ -32,6 +33,33 @@ export async function settlePayment(paymentId: string): Promise<SettleResult> {
   if (!payment.tranzakt_invoice_id) return "pending";
 
   const ref = payment.tranzakt_invoice_id;
+
+  if (ref.startsWith("BACHS:")) {
+    const sessionId = ref.slice("BACHS:".length);
+    const verified = await verifyBachsCheckoutSession(sessionId);
+
+    if (verified.status === "paid") {
+      await execute(
+        `UPDATE payments
+         SET status = 'paid',
+             paid_at = COALESCE(paid_at, NOW()),
+             payment_method = $1
+         WHERE id = $2 AND status != 'paid'`,
+        [verified.paymentMethod ?? "Bachs", payment.id]
+      );
+      return "paid";
+    }
+
+    if (verified.status === "failed") {
+      await execute(
+        "UPDATE payments SET status = 'failed' WHERE id = $1 AND status != 'paid'",
+        [payment.id]
+      );
+      return "failed";
+    }
+
+    return "pending";
+  }
 
   if (ref.startsWith("CFPAY-")) {
     const verified = await verifyPaystackTransaction(ref);
