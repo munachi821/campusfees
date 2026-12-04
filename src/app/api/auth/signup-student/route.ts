@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
-import { getDb, type ClassRow } from "@/lib/db";
+import { execute, queryOne, type ClassRow } from "@/lib/db";
 
 interface SignupStudentBody {
   fullName?: string;
@@ -35,11 +35,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-
-    const classRow = db
-      .prepare("SELECT * FROM classes WHERE class_code = ? LIMIT 1")
-      .get(classCode) as unknown as ClassRow | undefined;
+    const classRow = await queryOne<ClassRow>(
+      "SELECT * FROM classes WHERE LOWER(class_code) = LOWER($1) LIMIT 1",
+      [classCode]
+    );
 
     if (!classRow) {
       return NextResponse.json(
@@ -51,9 +50,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const existingEmail = db
-      .prepare("SELECT id FROM users WHERE email = ? LIMIT 1")
-      .get(email);
+    const existingEmail = await queryOne<{ id: string }>(
+      "SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+      [email]
+    );
 
     if (existingEmail) {
       return NextResponse.json(
@@ -62,11 +62,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const existingReg = db
-      .prepare(
-        "SELECT id FROM users WHERE class_id = ? AND reg_number = ? LIMIT 1"
-      )
-      .get(classRow.id, regNumber);
+    const existingReg = await queryOne<{ id: string }>(
+      "SELECT id FROM users WHERE class_id = $1 AND LOWER(reg_number) = LOWER($2) LIMIT 1",
+      [classRow.id, regNumber]
+    );
 
     if (existingReg) {
       return NextResponse.json(
@@ -81,10 +80,11 @@ export async function POST(request: Request) {
     const userId = crypto.randomUUID();
     const passwordHash = await hashPassword(password);
 
-    db.prepare(
+    await execute(
       `INSERT INTO users (id, role, full_name, email, password_hash, reg_number, class_id)
-       VALUES (?, 'student', ?, ?, ?, ?, ?)`
-    ).run(userId, fullName, email, passwordHash, regNumber, classRow.id);
+       VALUES ($1, 'student', $2, $3, $4, $5, $6)`,
+      [userId, fullName, email, passwordHash, regNumber, classRow.id]
+    );
 
     await setSessionCookie({
       userId,

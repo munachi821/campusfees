@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { getDb } from "@/lib/db";
+import { execute, queryOne } from "@/lib/db";
 import { isTranzaktLive } from "@/lib/tranzakt";
 
 interface SimCheckoutRow {
@@ -15,26 +15,30 @@ interface SimCheckoutRow {
   sim_status: string;
 }
 
-function loadCheckout(invoiceId: string): SimCheckoutRow | undefined {
-  return getDb()
-    .prepare(
-      `SELECT p.id AS payment_id, p.student_id, p.amount, p.status AS payment_status,
-              f.title AS fee_title, u.full_name, u.reg_number, c.class_code,
-              s.status AS sim_status
-       FROM payments p
-       JOIN sim_invoices s ON s.id = p.tranzakt_invoice_id
-       JOIN fees f ON f.id = p.fee_id
-       JOIN users u ON u.id = p.student_id
-       JOIN classes c ON c.id = p.class_id
-       WHERE p.tranzakt_invoice_id = ?
-       LIMIT 1`
-    )
-    .get(invoiceId) as unknown as SimCheckoutRow | undefined;
+async function loadCheckout(
+  invoiceId: string
+): Promise<SimCheckoutRow | undefined> {
+  return queryOne<SimCheckoutRow>(
+    `SELECT p.id AS payment_id, p.student_id, p.amount, p.status AS payment_status,
+            f.title AS fee_title, u.full_name, u.reg_number, c.class_code,
+            s.status AS sim_status
+     FROM payments p
+     JOIN sim_invoices s ON s.id = p.tranzakt_invoice_id
+     JOIN fees f ON f.id = p.fee_id
+     JOIN users u ON u.id = p.student_id
+     JOIN classes c ON c.id = p.class_id
+     WHERE p.tranzakt_invoice_id = $1
+     LIMIT 1`,
+    [invoiceId]
+  );
 }
 
 async function authorise(invoiceId: string | null) {
   if (isTranzaktLive()) {
-    return { error: "Simulator is disabled when Tranzakt keys are set.", status: 404 } as const;
+    return {
+      error: "Simulator is disabled when Tranzakt keys are set.",
+      status: 404,
+    } as const;
   }
   const session = await getSessionUser();
   if (!session || session.role !== "student") {
@@ -43,7 +47,7 @@ async function authorise(invoiceId: string | null) {
   if (!invoiceId) {
     return { error: "Missing invoice.", status: 400 } as const;
   }
-  const row = loadCheckout(invoiceId);
+  const row = await loadCheckout(invoiceId);
   if (!row || row.student_id !== session.userId) {
     return { error: "Invoice not found.", status: 404 } as const;
   }
@@ -92,13 +96,12 @@ export async function POST(request: Request) {
   const method = body.method === "Bank Transfer" ? "Bank Transfer" : "Card";
   const nextStatus = body.action === "pay" ? "paid" : "cancelled";
 
-  getDb()
-    .prepare(
-      `UPDATE sim_invoices
-       SET status = ?, payment_method = ?, updated_at = datetime('now')
-       WHERE id = ?`
-    )
-    .run(nextStatus, nextStatus === "paid" ? method : null, body.invoiceId as string);
+  await execute(
+    `UPDATE sim_invoices
+     SET status = $1, payment_method = $2, updated_at = NOW()
+     WHERE id = $3`,
+    [nextStatus, nextStatus === "paid" ? method : null, body.invoiceId as string]
+  );
 
   return NextResponse.json({
     status: nextStatus,

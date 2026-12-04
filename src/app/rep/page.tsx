@@ -12,7 +12,7 @@ async function RepDashboardContent() {
     redirect("/login");
   }
 
-  const initialData = loadRepDashboardData(session.userId);
+  const initialData = await loadRepDashboardData(session.userId);
   if (!initialData) {
     redirect("/login");
   }

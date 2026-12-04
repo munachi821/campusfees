@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { hashPassword, setSessionCookie } from "@/lib/auth";
 import { generateUniqueClassCode } from "@/lib/codes";
-import { getDb } from "@/lib/db";
+import { ensureSchema, getSql, queryOne } from "@/lib/db";
 
 interface SignupRepBody {
   fullName?: string;
@@ -38,11 +38,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-
-    const existingEmail = db
-      .prepare("SELECT id FROM users WHERE email = ? LIMIT 1")
-      .get(email);
+    const existingEmail = await queryOne<{ id: string }>(
+      "SELECT id FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+      [email]
+    );
 
     if (existingEmail) {
       return NextResponse.json(
@@ -54,30 +53,17 @@ export async function POST(request: Request) {
     const userId = crypto.randomUUID();
     const classId = crypto.randomUUID();
     const passwordHash = await hashPassword(password);
-    const classCode = generateUniqueClassCode(db, department, level);
+    const classCode = await generateUniqueClassCode(department, level);
 
-    db.exec("BEGIN");
-    try {
-      db.prepare(
-        `INSERT INTO users (id, role, full_name, email, password_hash, reg_number, class_id)
-         VALUES (?, 'rep', ?, ?, ?, NULL, NULL)`
-      ).run(userId, fullName, email, passwordHash);
-
-      db.prepare(
-        `INSERT INTO classes (id, rep_id, school, department, level, class_code)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      ).run(classId, userId, school, department, level, classCode);
-
-      db.prepare("UPDATE users SET class_id = ? WHERE id = ?").run(
-        classId,
-        userId
-      );
-
-      db.exec("COMMIT");
-    } catch (txError) {
-      db.exec("ROLLBACK");
-      throw txError;
-    }
+    await ensureSchema();
+    const sql = getSql();
+    await sql.transaction([
+      sql`INSERT INTO users (id, role, full_name, email, password_hash, reg_number, class_id)
+          VALUES (${userId}, 'rep', ${fullName}, ${email}, ${passwordHash}, NULL, NULL)`,
+      sql`INSERT INTO classes (id, rep_id, school, department, level, class_code)
+          VALUES (${classId}, ${userId}, ${school}, ${department}, ${level}, ${classCode})`,
+      sql`UPDATE users SET class_id = ${classId} WHERE id = ${userId}`,
+    ]);
 
     await setSessionCookie({
       userId,

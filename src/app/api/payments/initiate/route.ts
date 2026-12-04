@@ -2,7 +2,13 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { generateReceiptCode } from "@/lib/codes";
-import { getDb, type FeeRow, type PaymentRow, type UserRow } from "@/lib/db";
+import {
+  execute,
+  queryOne,
+  type FeeRow,
+  type PaymentRow,
+  type UserRow,
+} from "@/lib/db";
 import { settlePayment } from "@/lib/payments";
 import {
   initializePaystackTransaction,
@@ -27,18 +33,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Missing fee." }, { status: 400 });
     }
 
-    const db = getDb();
-    const student = db
-      .prepare("SELECT * FROM users WHERE id = ? AND role = 'student' LIMIT 1")
-      .get(session.userId) as unknown as UserRow | undefined;
+    const student = await queryOne<UserRow>(
+      "SELECT * FROM users WHERE id = $1 AND role = 'student' LIMIT 1",
+      [session.userId]
+    );
 
     if (!student || !student.class_id) {
       return NextResponse.json({ error: "Student not found." }, { status: 404 });
     }
 
-    const fee = db
-      .prepare("SELECT * FROM fees WHERE id = ? AND class_id = ? LIMIT 1")
-      .get(feeId, student.class_id) as unknown as FeeRow | undefined;
+    const fee = await queryOne<FeeRow>(
+      "SELECT * FROM fees WHERE id = $1 AND class_id = $2 LIMIT 1",
+      [feeId, student.class_id]
+    );
 
     if (!fee) {
       return NextResponse.json(
@@ -47,13 +54,11 @@ export async function POST(request: Request) {
       );
     }
 
-    let payment = db
-      .prepare(
-        "SELECT * FROM payments WHERE fee_id = ? AND student_id = ? LIMIT 1"
-      )
-      .get(fee.id, student.id) as unknown as PaymentRow | undefined;
+    let payment = await queryOne<PaymentRow>(
+      "SELECT * FROM payments WHERE fee_id = $1 AND student_id = $2 LIMIT 1",
+      [fee.id, student.id]
+    );
 
-    // A previous attempt may have been paid without the callback completing.
     if (payment && payment.status !== "paid") {
       const result = await settlePayment(payment.id);
       if (result === "paid") {
@@ -70,25 +75,33 @@ export async function POST(request: Request) {
 
     if (!payment) {
       const paymentId = crypto.randomUUID();
-      db.prepare(
+      await execute(
         `INSERT INTO payments (id, fee_id, student_id, class_id, amount, status, receipt_code)
-         VALUES (?, ?, ?, ?, ?, 'pending', ?)`
-      ).run(
-        paymentId,
-        fee.id,
-        student.id,
-        student.class_id,
-        fee.amount,
-        generateReceiptCode()
+         VALUES ($1, $2, $3, $4, $5, 'pending', $6)`,
+        [
+          paymentId,
+          fee.id,
+          student.id,
+          student.class_id,
+          fee.amount,
+          generateReceiptCode(),
+        ]
       );
-      payment = db
-        .prepare("SELECT * FROM payments WHERE id = ?")
-        .get(paymentId) as unknown as PaymentRow;
+      payment = await queryOne<PaymentRow>(
+        "SELECT * FROM payments WHERE id = $1",
+        [paymentId]
+      );
+    }
+
+    if (!payment) {
+      return NextResponse.json(
+        { error: "Could not create payment record." },
+        { status: 500 }
+      );
     }
 
     const callBackUrl = `${getAppOrigin(request)}/payment/callback?ref=${payment.id}`;
 
-    // Primary gateway: Paystack Test/Live Popup Modal
     if (isPaystackConfigured()) {
       const reference = `CFPAY-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
       const tx = await initializePaystackTransaction({
@@ -106,11 +119,12 @@ export async function POST(request: Request) {
         },
       });
 
-      db.prepare(
+      await execute(
         `UPDATE payments
-         SET tranzakt_invoice_id = ?, tranzakt_payment_url = ?, status = 'pending', amount = ?
-         WHERE id = ?`
-      ).run(tx.reference, tx.authorizationUrl, fee.amount, payment.id);
+         SET tranzakt_invoice_id = $1, tranzakt_payment_url = $2, status = 'pending', amount = $3
+         WHERE id = $4`,
+        [tx.reference, tx.authorizationUrl, fee.amount, payment.id]
+      );
 
       return NextResponse.json({
         mode: "paystack",
@@ -121,7 +135,6 @@ export async function POST(request: Request) {
       });
     }
 
-    // Fallback: Tranzakt or local simulator
     const invoice = await createInvoice({
       title: fee.title,
       amount: Number(fee.amount),
@@ -136,11 +149,12 @@ export async function POST(request: Request) {
       },
     });
 
-    db.prepare(
+    await execute(
       `UPDATE payments
-       SET tranzakt_invoice_id = ?, tranzakt_payment_url = ?, status = 'pending', amount = ?
-       WHERE id = ?`
-    ).run(invoice.invoiceId, invoice.paymentUrl, fee.amount, payment.id);
+       SET tranzakt_invoice_id = $1, tranzakt_payment_url = $2, status = 'pending', amount = $3
+       WHERE id = $4`,
+      [invoice.invoiceId, invoice.paymentUrl, fee.amount, payment.id]
+    );
 
     return NextResponse.json({
       paymentId: payment.id,

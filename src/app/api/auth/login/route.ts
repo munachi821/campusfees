@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { setSessionCookie, verifyPassword } from "@/lib/auth";
-import { getDb, type UserRow } from "@/lib/db";
+import { queryOne, type UserRow } from "@/lib/db";
 
 interface LoginBody {
   email?: string;
@@ -20,10 +20,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-    const user = db
-      .prepare("SELECT * FROM users WHERE email = ? LIMIT 1")
-      .get(email) as unknown as UserRow | undefined;
+    const user = await queryOne<UserRow>(
+      "SELECT * FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1",
+      [email]
+    );
 
     if (!user) {
       return NextResponse.json(

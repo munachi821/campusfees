@@ -12,7 +12,7 @@ async function StudentDashboardContent() {
     redirect("/login");
   }
 
-  const data = loadStudentDashboardData(session.userId);
+  const data = await loadStudentDashboardData(session.userId);
   if (!data) {
     redirect("/login");
   }
