@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { getDb, type ClassRow } from "@/lib/db";
+import { execute, queryOne, type ClassRow } from "@/lib/db";
 
 interface CreateFeeBody {
   title?: string;
@@ -44,20 +44,21 @@ export async function POST(request: Request) {
       );
     }
 
-    const db = getDb();
-    const classRow = db
-      .prepare("SELECT id FROM classes WHERE rep_id = ? LIMIT 1")
-      .get(session.userId) as unknown as Pick<ClassRow, "id"> | undefined;
+    const classRow = await queryOne<Pick<ClassRow, "id">>(
+      "SELECT id FROM classes WHERE rep_id = $1 LIMIT 1",
+      [session.userId]
+    );
 
     if (!classRow) {
       return NextResponse.json({ error: "Class not found." }, { status: 404 });
     }
 
     const feeId = crypto.randomUUID();
-    db.prepare(
+    await execute(
       `INSERT INTO fees (id, class_id, title, description, amount, deadline)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    ).run(feeId, classRow.id, title, description, amount, deadline);
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [feeId, classRow.id, title, description, amount, deadline]
+    );
 
     return NextResponse.json(
       {

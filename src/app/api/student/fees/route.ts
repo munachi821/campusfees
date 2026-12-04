@@ -8,7 +8,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const data = loadStudentDashboardData(session.userId);
+  const data = await loadStudentDashboardData(session.userId);
   if (!data) {
     return NextResponse.json({ error: "Class not found" }, { status: 404 });
   }

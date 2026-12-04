@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true, ignored: "no invoice id" });
   }
 
-  const payment = getPaymentByInvoiceId(invoiceId);
+  const payment = await getPaymentByInvoiceId(invoiceId);
   if (!payment) {
     return NextResponse.json({ received: true, ignored: "unknown invoice" });
   }

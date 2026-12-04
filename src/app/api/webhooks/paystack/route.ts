@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
   }
 
-  const payment = getPaymentByInvoiceId(reference);
+  const payment = await getPaymentByInvoiceId(reference);
   if (!payment) {
     return NextResponse.json({ received: true, ignored: "unknown reference" });
   }

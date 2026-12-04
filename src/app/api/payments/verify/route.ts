@@ -16,13 +16,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Missing payment." }, { status: 400 });
   }
 
-  const payment = getPaymentById(paymentId);
+  const payment = await getPaymentById(paymentId);
   if (!payment || payment.student_id !== session.userId) {
     return NextResponse.json({ error: "Payment not found." }, { status: 404 });
   }
 
   const status = await settlePayment(paymentId);
-  const updated = getPaymentById(paymentId);
+  const updated = await getPaymentById(paymentId);
 
   return NextResponse.json({
     status,

@@ -1,22 +1,9 @@
 import crypto from "node:crypto";
-import { getDb } from "@/lib/db";
-
-/**
- * Tranzakt Finance integration.
- *
- * Live mode: used when TRANZAKT_API_KEY and TRANZAKT_COLLECTION_ID are both set.
- * Simulator mode: used otherwise. Invoices live in the local `sim_invoices` table
- * and are paid through /checkout/simulate/[invoiceId].
- *
- * NOTE: The live request/response shapes come from Tranzakt's public docs as
- * summarised by web search, not from a tested integration. Verify against a
- * real sandbox invoice once keys are available (see parseLiveInvoice below).
- */
+import { execute, queryOne } from "@/lib/db";
 
 const TRANZAKT_BASE_URL =
   process.env.TRANZAKT_API_BASE_URL || "https://api.tranzakt.finance";
 
-// Tranzakt requires a payer phone number; signup does not collect one.
 const PLACEHOLDER_PHONE = "+2348000000000";
 
 export type ProviderInvoiceStatus = "paid" | "unpaid" | "cancelled" | "unknown";
@@ -68,7 +55,6 @@ interface LiveInvoiceData {
 }
 
 function parseLiveInvoice(json: unknown): LiveInvoiceData {
-  // Docs show `{ status: 200, message, data: { ...invoice } }`.
   if (json && typeof json === "object" && "data" in json) {
     const data = (json as { data: unknown }).data;
     if (data && typeof data === "object") return data as LiveInvoiceData;
@@ -139,11 +125,12 @@ async function verifyLiveInvoice(invoiceId: string): Promise<VerifiedInvoice> {
   };
 }
 
-function createSimulatedInvoice(): CreatedInvoice {
+async function createSimulatedInvoice(): Promise<CreatedInvoice> {
   const invoiceId = `TZ-SIM-${crypto.randomBytes(6).toString("hex").toUpperCase()}`;
-  getDb()
-    .prepare("INSERT INTO sim_invoices (id, status) VALUES (?, 'unpaid')")
-    .run(invoiceId);
+  await execute(
+    "INSERT INTO sim_invoices (id, status) VALUES ($1, 'unpaid')",
+    [invoiceId]
+  );
 
   return {
     invoiceId,
@@ -152,12 +139,15 @@ function createSimulatedInvoice(): CreatedInvoice {
   };
 }
 
-function verifySimulatedInvoice(invoiceId: string): VerifiedInvoice {
-  const row = getDb()
-    .prepare("SELECT status, payment_method FROM sim_invoices WHERE id = ?")
-    .get(invoiceId) as unknown as
-    | { status: string; payment_method: string | null }
-    | undefined;
+async function verifySimulatedInvoice(
+  invoiceId: string
+): Promise<VerifiedInvoice> {
+  const row = await queryOne<{
+    status: string;
+    payment_method: string | null;
+  }>("SELECT status, payment_method FROM sim_invoices WHERE id = $1", [
+    invoiceId,
+  ]);
 
   if (!row) return { status: "unknown", paymentMethod: null };
   return {
