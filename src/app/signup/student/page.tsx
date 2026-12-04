@@ -200,10 +200,9 @@ function StudentSignupForm() {
 export default function StudentSignupPage() {
   return (
     <AuthSplitShell
-      eyebrow="Student Onboarding"
-      asideHeading="Every class fee and digital receipt in one feed."
-      asideBody="Join your department class once using the code from your Class Rep. Pay active levies online and keep permanent downloadable QR receipts."
-      asideBadgeLabel="Instant Receipt Format"
+      asideHeading="Join your class with one code."
+      asideBody="See every fee your Class Rep posts, pay online, and download your QR receipts anytime."
+      asideBadgeLabel="Example Receipt Code"
       asideBadgeValue="CF-8A92-K4M1"
       topRightHref="/login"
       topRightText="Already joined your class?"
